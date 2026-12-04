@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Empanadas al plato</title>
+<title>Empanadas al plato: juego online gratis para atrapar empanadas</title>
+<meta name="description" content="Jugá gratis a Empanadas al plato: movés el plato para atrapar empanadas, esquivás limones y conseguís poderes. Funciona en el celular y la compu.">
+<link rel="canonical" href="https://leoboto25.github.io/empanadas-al-plato/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Empanadas al plato: juego online gratis">
+<meta property="og:description" content="Atrapá empanadas con el plato, esquivá los limones y conseguí poderes.">
+<meta property="og:url" content="https://leoboto25.github.io/empanadas-al-plato/">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap">
 <style>
 :root{--bg:#cfe8f7;--panel:#f7fbfe;--ink:#14284b;--muted:#4a5f82;--accent:#d6453d;--field:#e9f5fc;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -27,6 +33,10 @@ canvas{display:block;width:100%;height:auto}
 .overlay p{margin:0;color:var(--muted);max-width:28ch}
 button{font:inherit;font-weight:800;font-size:1.1rem;padding:12px 28px;border:3px solid var(--ink);border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.how{margin-top:24px;color:var(--muted);line-height:1.55}
+.how h2{color:var(--ink);font-size:1.2rem;margin:18px 0 6px}
+.how p{margin:0 0 10px}
+.how ul{padding-left:1.2em;margin:0}
 </style>
 </head>
 <body>
@@ -47,6 +57,19 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
       <button id="go">Jugar</button>
     </div>
   </div>
+  <section class="how">
+    <h2>Cómo se juega</h2>
+    <p>Empanadas al plato es un juego gratis para jugar en el navegador, sin descargar nada. Movés el plato con el mouse, el dedo o las flechas del teclado para atrapar las empanadas que caen. Cada empanada suma un punto.</p>
+    <p>Tenés 3 vidas. Perdés una si se te cae una empanada o si atrapás un limón. Cuantos más puntos hacés, más rápido cae todo.</p>
+    <h2>Empanadas con poderes</h2>
+    <p>Las empanadas con un aura de color dan ventajas por unos segundos:</p>
+    <ul>
+      <li>Plato grande: el plato se agranda y atrapás más fácil.</li>
+      <li>Cámara lenta: todo cae a la mitad de velocidad.</li>
+      <li>Puntos dobles: cada empanada vale 2.</li>
+      <li>Vida extra: sumás una vida, hasta un máximo de 5.</li>
+    </ul>
+  </section>
 </main>
 <script>
 (function(){
