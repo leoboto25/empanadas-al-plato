@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Empanadas al plato</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap">
+<style>
+:root{--bg:#cfe8f7;--panel:#f7fbfe;--ink:#14284b;--muted:#4a5f82;--accent:#d6453d;--field:#e9f5fc;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a33;--panel:#e8f1fa;--ink:#e8f1fa;--muted:#9db3d3;--accent:#ff6b5e;--field:#16284d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a33;--panel:#e8f1fa;--ink:#e8f1fa;--muted:#9db3d3;--accent:#ff6b5e;--field:#16284d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:16px}
+main{width:100%;max-width:420px}
+h1{font-size:2rem;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+.sub{margin:0 0 14px;color:var(--muted)}
+.hud{display:flex;justify-content:space-between;align-items:baseline;font-weight:500;margin-bottom:8px}
+.hud b{font-weight:800;font-size:1.4rem}
+.lives{color:var(--accent);font-size:1.3rem;letter-spacing:.1em}
+.pw{min-height:1.6em;margin-bottom:8px;font-weight:500;color:var(--muted);font-size:.95rem}
+.stage{position:relative;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--field);touch-action:none}
+canvas{display:block;width:100%;height:auto}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:color-mix(in srgb,var(--field) 88%,transparent)}
+.overlay[hidden]{display:none}
+.overlay h2{margin:0;font-size:1.6rem;font-weight:800}
+.overlay p{margin:0;color:var(--muted);max-width:28ch}
+button{font:inherit;font-weight:800;font-size:1.1rem;padding:12px 28px;border:3px solid var(--ink);border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Empanadas al plato</h1>
+  <p class="sub">Mové el plato y atrapá las empanadas. Las que tienen aura dan poderes.</p>
+  <div class="hud">
+    <span>Puntos <b id="score">0</b></span>
+    <span class="lives" id="lives" aria-label="Vidas"></span>
+    <span>Récord <b id="best">0</b></span>
+  </div>
+  <div class="pw" id="pw"></div>
+  <div class="stage">
+    <canvas id="c" width="360" height="540" aria-label="Zona de juego"></canvas>
+    <div class="overlay" id="ov">
+      <h2 id="ovTitle">¿Listo?</h2>
+      <p id="ovText">Atrapá las empanadas con el plato y esquivá los limones. Usá el mouse, el dedo o las flechas.</p>
+      <button id="go">Jugar</button>
+    </div>
+  </div>
+</main>
+<script>
+(function(){
+  var cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  var elScore=document.getElementById('score'),elBest=document.getElementById('best'),elLives=document.getElementById('lives');
+  var ov=document.getElementById('ov'),ovTitle=document.getElementById('ovTitle'),ovText=document.getElementById('ovText'),go=document.getElementById('go');
+  var best=0;
+  try{best=parseInt(localStorage.getItem('empanadas-best'),10)||0;}catch(e){}
+  elBest.textContent=best;
+  var BASE_W=96,plate={x:W/2,y:H-46,w:BASE_W},items=[],score=0,lives=3,spawn=0,running=false,last=0,keys={},active={},lastPw='';
+  var POW={
+    ancho:{name:'Plato grande',icon:'↔️',color:'#3a8fd6',dur:8},
+    lenta:{name:'Cámara lenta',icon:'🐢',color:'#3aa66b',dur:6},
+    doble:{name:'Puntos dobles',icon:'✨',color:'#e3a33b',dur:8},
+    vida:{name:'Vida extra',icon:'❤️',color:'#d6453d',dur:0}
+  };
+  function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+  function hearts(){elLives.textContent='♥'.repeat(Math.max(lives,0));}
+  function showPw(){var s=[];for(var k in active)s.push(POW[k].icon+' '+POW[k].name+' '+Math.ceil(active[k])+'s');var t=s.join('   ');if(t!==lastPw){lastPw=t;document.getElementById('pw').textContent=t;}}
+  function grab(k){if(k==='vida'){lives=Math.min(lives+1,5);hearts();return;}active[k]=POW[k].dur;if(k==='ancho')plate.w=BASE_W*1.6;}
+  function start(){
+    items=[];score=0;lives=3;spawn=0;active={};plate.w=BASE_W;plate.x=W/2;running=true;last=performance.now();
+    elScore.textContent=0;hearts();ov.hidden=true;requestAnimationFrame(loop);
+  }
+  function end(){
+    running=false;
+    if(score>best){best=score;elBest.textContent=best;try{localStorage.setItem('empanadas-best',String(best));}catch(e){}}
+    ovTitle.textContent='Fin del juego';
+    ovText.textContent='Hiciste '+score+(score===1?' punto.':' puntos.')+(score>=best&&score>0?' ¡Nuevo récord!':'');
+    go.textContent='Jugar de nuevo';ov.hidden=false;go.focus();
+  }
+  function loop(t){
+    if(!running)return;
+    var dt=Math.min((t-last)/1000,.05);last=t;
+    for(var k in active){active[k]-=dt;if(active[k]<=0){delete active[k];if(k==='ancho')plate.w=BASE_W;}}
+    var slow=active.lenta?.5:1;
+    if(keys.ArrowLeft)plate.x-=380*dt;
+    if(keys.ArrowRight)plate.x+=380*dt;
+    plate.x=Math.max(plate.w/2,Math.min(W-plate.w/2,plate.x));
+    spawn-=dt;
+    if(spawn<=0){
+      var r=Math.random(),lemon=r<.16,pw=null;
+      if(!lemon&&r<.3){var ks=['ancho','lenta','doble','ancho','lenta','doble','vida'];pw=ks[Math.floor(Math.random()*ks.length)];}
+      items.push({x:20+Math.random()*(W-40),y:-20,vy:130+Math.min(score*4,260),lemon:lemon,pw:pw,rot:Math.random()*6});
+      spawn=Math.max(.35,.95-score*.012);
+    }
+    for(var i=items.length-1;i>=0;i--){
+      var it=items[i];it.y+=it.vy*slow*dt;it.rot+=dt*2;
+      var caught=it.y>plate.y-14&&it.y<plate.y+14&&Math.abs(it.x-plate.x)<plate.w/2+6;
+      if(caught){
+        items.splice(i,1);
+        if(it.lemon){lives--;hearts();}else{score+=active.doble?2:1;elScore.textContent=score;if(it.pw)grab(it.pw);}
+      }else if(it.y>H+20){
+        items.splice(i,1);
+        if(!it.lemon){lives--;hearts();}
+      }
+    }
+    draw();
+    showPw();
+    if(lives<=0){end();return;}
+    requestAnimationFrame(loop);
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.font='34px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    items.forEach(function(it){
+      ctx.save();ctx.translate(it.x,it.y);ctx.rotate(Math.sin(it.rot)*.4);
+      if(it.pw){var c=POW[it.pw].color;ctx.beginPath();ctx.arc(0,0,26,0,Math.PI*2);ctx.fillStyle=c;ctx.globalAlpha=.35;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=3;ctx.strokeStyle=c;ctx.stroke();}
+      ctx.fillText(it.lemon?'🍋':'🥟',0,0);
+      if(it.pw){ctx.font='16px serif';ctx.fillText(POW[it.pw].icon,16,-16);ctx.font='34px serif';}
+      ctx.restore();
+    });
+    ctx.fillStyle=css('--panel');ctx.strokeStyle=css('--ink');ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(plate.x,plate.y,plate.w/2,13,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.ellipse(plate.x,plate.y,plate.w/2-16,6,0,0,Math.PI*2);ctx.stroke();
+  }
+  function moveTo(cx){
+    var r=cv.getBoundingClientRect();
+    plate.x=Math.max(plate.w/2,Math.min(W-plate.w/2,(cx-r.left)/r.width*W));
+    if(!running)draw();
+  }
+  cv.addEventListener('pointermove',function(e){moveTo(e.clientX);});
+  cv.addEventListener('pointerdown',function(e){moveTo(e.clientX);});
+  window.addEventListener('keydown',function(e){
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){keys[e.key]=true;e.preventDefault();}
+  });
+  window.addEventListener('keyup',function(e){keys[e.key]=false;});
+  go.addEventListener('click',start);
+  hearts();draw();
+})();
+</script>
+</body>
+</html>
